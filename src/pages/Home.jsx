@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
 import ProductCard from "../components/ProductCard";
-import { listarProductos, CATEGORIAS } from "../data/productos";
+import { CATEGORIAS } from "../data/productos";
+import { listarProductosApi } from "../services/productosApi";
 import { useCarrito } from "../context/CarritoContext";
 
 const beneficios = [
@@ -13,7 +15,22 @@ const beneficios = [
 
 function Home() {
   const { agregar } = useCarrito();
-  const destacados = listarProductos().filter((p) => p.stock > 0).slice(0, 4);
+  const [productos, setProductos] = useState([]);
+
+  // Al abrir el inicio, pide los productos al backend (si falla, simplemente no se muestran destacados)
+  useEffect(() => {
+    let activo = true;
+    listarProductosApi()
+      .then((datos) => {
+        if (activo) setProductos(datos);
+      })
+      .catch(() => {});
+    return () => {
+      activo = false;
+    };
+  }, []);
+
+  const destacados = productos.filter((p) => p.stock > 0).slice(0, 4);
 
   return (
     <main>
