@@ -1,11 +1,37 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
-import { listarProductos, listarUsuarios } from "../../data/productos";
+import { listarProductosApi } from "../../services/productosApi";
+import { listarUsuariosApi } from "../../services/usuariosApi";
 
 function AdminHome() {
   const { usuario } = useAuth();
-  const productos = listarProductos();
-  const sinStock = productos.filter((p) => p.stock <= 0).length;
+  const esAdmin = usuario.rol === "admin";
+  // null = todavía cargando
+  const [productos, setProductos] = useState(null);
+  const [usuarios, setUsuarios] = useState(null);
+
+  useEffect(() => {
+    let activo = true;
+    listarProductosApi()
+      .then((datos) => {
+        if (activo) setProductos(datos);
+      })
+      .catch(() => {});
+    // Solo el admin puede pedir la lista de usuarios (al vendedor el backend le respondería 403)
+    if (esAdmin) {
+      listarUsuariosApi()
+        .then((datos) => {
+          if (activo) setUsuarios(datos);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      activo = false;
+    };
+  }, [esAdmin]);
+
+  const sinStock = productos ? productos.filter((p) => p.stock <= 0).length : 0;
 
   return (
     <main>
@@ -14,15 +40,15 @@ function AdminHome() {
       <div className="row g-3">
         <div className="col-sm-6 col-xl-4">
           <div className="tarjeta-admin">
-            <p className="display-6 mb-0">{productos.length}</p>
+            <p className="display-6 mb-0">{productos ? productos.length : "…"}</p>
             <p className="mb-2">Productos ({sinStock} sin stock)</p>
-            <Link to="/admin/productos">Gestionar productos</Link>
+            <Link to="/admin/productos">{esAdmin ? "Gestionar productos" : "Ver productos"}</Link>
           </div>
         </div>
-        {usuario.rol === "admin" && (
+        {esAdmin && (
           <div className="col-sm-6 col-xl-4">
             <div className="tarjeta-admin">
-              <p className="display-6 mb-0">{listarUsuarios().length}</p>
+              <p className="display-6 mb-0">{usuarios ? usuarios.length : "…"}</p>
               <p className="mb-2">Usuarios</p>
               <Link to="/admin/usuarios">Gestionar usuarios</Link>
             </div>

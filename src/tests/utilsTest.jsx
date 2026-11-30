@@ -21,6 +21,15 @@ export function tokenDePrueba() {
   return `cabecera.${payload}.firma`;
 }
 
+// Deja guardada una sesión abierta (token vigente + usuario) con el rol indicado.
+export function abrirSesionDePrueba(rol, id = 1) {
+  localStorage.setItem("nutrigear_token", tokenDePrueba());
+  localStorage.setItem(
+    "nutrigear_sesion",
+    JSON.stringify({ id, nombre: "Test", apellidos: "User", correo: "t@nutrigear.cl", rol })
+  );
+}
+
 // Simula una respuesta de fetch (lo que devolvería el backend).
 export function respuestaFalsa(estado, cuerpo) {
   return Promise.resolve({
@@ -53,6 +62,30 @@ export function simularApiProductos() {
     return producto
       ? respuestaFalsa(200, producto)
       : respuestaFalsa(404, { estado: 404, mensaje: `Producto con id ${id} no encontrado` });
+  });
+  vi.stubGlobal("fetch", falso);
+  return falso;
+}
+
+// Backend falso con "memoria" para un recurso (productos o usuarios): GET lista, POST agrega, DELETE quita.
+// Sirve para probar un CRUD completo sin servidor real.
+export function simularCrud(rutaBase, inicial) {
+  let datos = [...inicial];
+  const falso = vi.fn((url, opciones = {}) => {
+    const metodo = opciones.method || "GET";
+    const ruta = new URL(url).pathname;
+    if (metodo === "GET" && ruta === rutaBase) return respuestaFalsa(200, datos);
+    if (metodo === "POST" && ruta === rutaBase) {
+      const nuevo = { id: 100 + datos.length, ...JSON.parse(opciones.body) };
+      datos = [...datos, nuevo];
+      return respuestaFalsa(201, nuevo);
+    }
+    if (metodo === "DELETE") {
+      const id = Number(ruta.split("/").pop());
+      datos = datos.filter((d) => d.id !== id);
+      return respuestaFalsa(204, null);
+    }
+    return respuestaFalsa(404, { estado: 404, mensaje: "No encontrado" });
   });
   vi.stubGlobal("fetch", falso);
   return falso;
