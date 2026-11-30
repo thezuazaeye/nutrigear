@@ -2,34 +2,50 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
 import { useAuth } from "../context/AuthContext";
-import { crearUsuario, listarUsuarios } from "../data/productos";
+import { api } from "../services/api";
 import { validarNombre, validarCorreo, validarClave } from "../utils/validaciones";
 
 function Registro() {
-  const { iniciarConUsuario } = useAuth();
+  const { iniciarSesion } = useAuth();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ nombre: "", correo: "", clave: "", repetir: "" });
+  const [form, setForm] = useState({ nombre: "", apellidos: "", correo: "", clave: "", repetir: "" });
   const [errores, setErrores] = useState({});
+  const [errorGeneral, setErrorGeneral] = useState("");
+  const [cargando, setCargando] = useState(false);
 
   const cambiar = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
     const nuevos = {
       nombre: validarNombre(form.nombre),
+      apellidos: form.apellidos.trim() ? "" : "Los apellidos son obligatorios.",
       correo: validarCorreo(form.correo),
       clave: validarClave(form.clave),
       repetir: form.clave !== form.repetir ? "Las contraseñas no coinciden." : "",
     };
-    if (!nuevos.correo && listarUsuarios().some((u) => u.correo.toLowerCase() === form.correo.trim().toLowerCase())) {
-      nuevos.correo = "Ese correo ya está registrado.";
-    }
     setErrores(nuevos);
+    setErrorGeneral("");
     if (Object.values(nuevos).some(Boolean)) return;
 
-    const usuario = crearUsuario({ nombre: form.nombre.trim(), correo: form.correo.trim(), clave: form.clave, rol: "cliente" });
-    iniciarConUsuario(usuario);
-    navigate("/");
+    setCargando(true);
+    try {
+      // 1) Crea la cuenta (el backend siempre le asigna el rol CLIENTE)
+      await api.post("/api/v1/auth/registro", {
+        nombre: form.nombre.trim(),
+        apellidos: form.apellidos.trim(),
+        email: form.correo.trim(),
+        password: form.clave,
+      });
+      // 2) Inicia sesión con esas mismas credenciales para obtener el token
+      await iniciarSesion(form.correo, form.clave);
+      navigate("/");
+    } catch (error) {
+      if (error.estado === 409) setErrores({ correo: "Ese correo ya está registrado." });
+      else setErrorGeneral(error.message);
+    } finally {
+      setCargando(false);
+    }
   };
 
   const campo = (name, label, type = "text") => (
@@ -46,11 +62,15 @@ function Registro() {
         <Col md={7} lg={5}>
           <h1 className="mb-3">Crear cuenta</h1>
           <form onSubmit={enviar} noValidate>
-            {campo("nombre", "Nombre completo")}
+            {campo("nombre", "Nombre")}
+            {campo("apellidos", "Apellidos")}
             {campo("correo", "Correo", "email")}
             {campo("clave", "Contraseña (4 a 10 caracteres)", "password")}
             {campo("repetir", "Repetir contraseña", "password")}
-            <button type="submit" className="btn btn-nutri w-100">Registrarme</button>
+            {errorGeneral && <div className="alert alert-danger" role="alert">{errorGeneral}</div>}
+            <button type="submit" className="btn btn-nutri w-100" disabled={cargando}>
+              {cargando ? "Creando cuenta..." : "Registrarme"}
+            </button>
           </form>
         </Col>
       </Row>
