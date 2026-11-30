@@ -14,6 +14,21 @@ export function renderConProveedores(ui, { ruta = "/" } = {}) {
   );
 }
 
+// JWT falso (sin firma real) que vence en 1 hora: sirve para simular una sesión activa.
+export function tokenDePrueba() {
+  const payload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 3600 }));
+  return `cabecera.${payload}.firma`;
+}
+
+// Simula una respuesta de fetch (lo que devolvería el backend).
+export function respuestaFalsa(estado, cuerpo) {
+  return Promise.resolve({
+    ok: estado >= 200 && estado < 300,
+    status: estado,
+    json: async () => cuerpo,
+  });
+}
+
 export const productoDemo = {
   id: 99, nombre: "Proteína de Prueba", precio: 10000, categoria: "Proteínas",
   stock: 5, imagen: "whey", descripcion: "Producto para tests",

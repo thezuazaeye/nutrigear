@@ -1,9 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Routes, Route } from "react-router-dom";
 import Login from "../pages/Login";
-import { renderConProveedores } from "./utilsTest";
+import { renderConProveedores, respuestaFalsa, tokenDePrueba } from "./utilsTest";
 
 function AppDePrueba() {
   return (
@@ -21,8 +21,12 @@ async function ingresar(correo, clave) {
   await userEvent.click(screen.getByRole("button", { name: "Ingresar" }));
 }
 
-describe("Login", () => {
-  // 9. EVENTOS: validación
+const usuarioAdmin = { id: 1, nombre: "Administrador", apellidos: "NutriGear", email: "admin@nutrigear.cl", direccion: null, rol: "ADMIN" };
+
+describe("Login (conectado al backend con fetch simulado)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // 9. EVENTOS: validación (no llega a llamar al backend)
   it("muestra errores de validación con campos vacíos", async () => {
     renderConProveedores(<AppDePrueba />, { ruta: "/login" });
     await userEvent.click(screen.getByRole("button", { name: "Ingresar" }));
@@ -30,17 +34,30 @@ describe("Login", () => {
     expect(screen.getByText("La contraseña es obligatoria.")).toBeInTheDocument();
   });
 
-  // 10. ESTADO: credenciales incorrectas
-  it("muestra error si las credenciales son incorrectas", async () => {
+  // 10. ESTADO: el backend responde 401
+  it("muestra error si el backend responde credenciales inválidas", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => respuestaFalsa(401, { estado: 401, mensaje: "Credenciales inválidas" })));
     renderConProveedores(<AppDePrueba />, { ruta: "/login" });
     await ingresar("admin@nutrigear.cl", "mala1");
-    expect(screen.getByRole("alert")).toHaveTextContent("Correo o contraseña incorrectos.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Correo o contraseña incorrectos.");
   });
 
-  // 11. NAVEGACIÓN por rol (corrección de la crítica del profesor)
-  it("redirige al panel admin cuando el usuario es admin", async () => {
+  // 11. NAVEGACIÓN por rol + guardado del token
+  it("guarda el token y redirige al panel admin cuando el usuario es admin", async () => {
+    const token = tokenDePrueba();
+    vi.stubGlobal("fetch", vi.fn(() => respuestaFalsa(200, { token, tipo: "Bearer", usuario: usuarioAdmin })));
     renderConProveedores(<AppDePrueba />, { ruta: "/login" });
     await ingresar("admin@nutrigear.cl", "admin123");
     expect(await screen.findByText("Zona admin")).toBeInTheDocument();
+    expect(localStorage.getItem("nutrigear_token")).toBe(token);
+    expect(JSON.parse(localStorage.getItem("nutrigear_sesion")).rol).toBe("admin");
+  });
+
+  // 12. ERROR DE RED: backend apagado
+  it("avisa si no se puede conectar con el servidor", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
+    renderConProveedores(<AppDePrueba />, { ruta: "/login" });
+    await ingresar("admin@nutrigear.cl", "admin123");
+    expect(await screen.findByRole("alert")).toHaveTextContent("No se pudo conectar con el servidor");
   });
 });
