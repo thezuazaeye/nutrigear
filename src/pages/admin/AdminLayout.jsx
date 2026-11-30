@@ -13,6 +13,7 @@ function AdminLayout() {
             <p className="small text-muted mb-2">Rol: {usuario.rol}</p>
             <NavLink to="/admin" end className="admin-link">Inicio</NavLink>
             <NavLink to="/admin/productos" className="admin-link">Productos</NavLink>
+            <NavLink to="/admin/ordenes" className="admin-link">Órdenes</NavLink>
             {usuario.rol === "admin" && <NavLink to="/admin/usuarios" className="admin-link">Usuarios</NavLink>}
           </nav>
         </Col>
