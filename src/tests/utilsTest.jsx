@@ -1,5 +1,6 @@
 // Ayuda para las pruebas: renderiza un componente con Router + contextos.
 import { render } from "@testing-library/react";
+import { vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { AuthProvider } from "../context/AuthContext";
 import { CarritoProvider } from "../context/CarritoContext";
@@ -27,6 +28,34 @@ export function respuestaFalsa(estado, cuerpo) {
     status: estado,
     json: async () => cuerpo,
   });
+}
+
+// Productos de prueba (los mismos que el backend carga al iniciar).
+export const productosDePrueba = [
+  { id: 1, nombre: "Proteína Whey 1 kg", precio: 29990, categoria: "Proteínas", stock: 25, imagen: "whey", descripcion: "Proteína de suero." },
+  { id: 2, nombre: "Creatina Monohidrato 300 g", precio: 17990, categoria: "Creatina", stock: 40, imagen: "creatina", descripcion: "Creatina micronizada." },
+  { id: 6, nombre: "Shaker NutriGear 700 ml", precio: 6990, categoria: "Accesorios", stock: 0, imagen: "shaker", descripcion: "Shaker con mezclador." },
+];
+
+// Reemplaza fetch por un backend falso que responde GET /productos, /productos?categoria= y /productos/{id}.
+// Hay que deshacerlo con vi.unstubAllGlobals() al terminar cada prueba.
+export function simularApiProductos() {
+  const falso = vi.fn((url) => {
+    const direccion = new URL(url);
+    const ruta = direccion.pathname;
+    if (ruta === "/api/v1/productos") {
+      const categoria = direccion.searchParams.get("categoria");
+      const lista = categoria ? productosDePrueba.filter((p) => p.categoria === categoria) : productosDePrueba;
+      return respuestaFalsa(200, lista);
+    }
+    const id = Number(ruta.split("/").pop());
+    const producto = productosDePrueba.find((p) => p.id === id);
+    return producto
+      ? respuestaFalsa(200, producto)
+      : respuestaFalsa(404, { estado: 404, mensaje: `Producto con id ${id} no encontrado` });
+  });
+  vi.stubGlobal("fetch", falso);
+  return falso;
 }
 
 export const productoDemo = {

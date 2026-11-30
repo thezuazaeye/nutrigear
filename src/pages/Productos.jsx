@@ -1,7 +1,9 @@
+import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Container, Row, Col } from "react-bootstrap";
 import ProductCard from "../components/ProductCard";
-import { listarProductos, CATEGORIAS } from "../data/productos";
+import { CATEGORIAS } from "../data/productos";
+import { listarProductosApi } from "../services/productosApi";
 import { useCarrito } from "../context/CarritoContext";
 
 function Productos() {
@@ -11,6 +13,27 @@ function Productos() {
   const busqueda = params.get("q") || "";
   const categoria = params.get("categoria") || "";
 
+  // "resultado" guarda lo que respondió el backend Y para qué categoría era.
+  // Si la categoría de la URL cambió y aún no llega la respuesta nueva, estamos "cargando".
+  const [resultado, setResultado] = useState({ categoria: null, productos: [], error: "" });
+  const cargando = resultado.categoria !== categoria;
+
+  // useEffect: se ejecuta cuando la página aparece y cada vez que cambia "categoria".
+  // Pide al backend los productos; .then recibe la respuesta y .catch el error.
+  useEffect(() => {
+    let activo = true; // evita actualizar el estado si la página ya cambió
+    listarProductosApi(categoria)
+      .then((productos) => {
+        if (activo) setResultado({ categoria, productos, error: "" });
+      })
+      .catch((error) => {
+        if (activo) setResultado({ categoria, productos: [], error: error.message });
+      });
+    return () => {
+      activo = false;
+    };
+  }, [categoria]);
+
   const actualizar = (clave, valor) => {
     const nuevos = new URLSearchParams(params);
     if (valor) nuevos.set(clave, valor);
@@ -18,10 +41,9 @@ function Productos() {
     setParams(nuevos);
   };
 
-  const filtrados = listarProductos().filter(
-    (p) =>
-      p.nombre.toLowerCase().includes(busqueda.trim().toLowerCase()) &&
-      (!categoria || p.categoria === categoria)
+  // La categoría se filtra en el backend; el texto del buscador se filtra aquí.
+  const filtrados = resultado.productos.filter((p) =>
+    p.nombre.toLowerCase().includes(busqueda.trim().toLowerCase())
   );
 
   return (
@@ -53,7 +75,11 @@ function Productos() {
         </Col>
       </Row>
 
-      {filtrados.length === 0 ? (
+      {cargando ? (
+        <p className="text-muted" role="status">Cargando productos...</p>
+      ) : resultado.error ? (
+        <div className="alert alert-danger" role="alert">{resultado.error}</div>
+      ) : filtrados.length === 0 ? (
         <p className="text-muted">No encontramos productos con esos filtros.</p>
       ) : (
         <Row className="g-4">

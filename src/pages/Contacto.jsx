@@ -1,15 +1,18 @@
 import { useState } from "react";
 import { Container, Row, Col } from "react-bootstrap";
+import { api } from "../services/api";
 import { validarNombre, validarCorreo } from "../utils/validaciones";
 
 function Contacto() {
   const [form, setForm] = useState({ nombre: "", correo: "", comentario: "" });
   const [errores, setErrores] = useState({});
   const [enviado, setEnviado] = useState(false);
+  const [errorGeneral, setErrorGeneral] = useState("");
+  const [cargando, setCargando] = useState(false);
 
   const cambiar = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const enviar = (e) => {
+  const enviar = async (e) => {
     e.preventDefault();
     const nuevos = {
       nombre: validarNombre(form.nombre),
@@ -17,12 +20,28 @@ function Contacto() {
       comentario: form.comentario.trim().length < 10 ? "El comentario debe tener al menos 10 caracteres." : "",
     };
     setErrores(nuevos);
+    setErrorGeneral("");
     if (Object.values(nuevos).some(Boolean)) {
       setEnviado(false);
       return;
     }
-    setEnviado(true);
-    setForm({ nombre: "", correo: "", comentario: "" });
+
+    setCargando(true);
+    try {
+      // POST /api/v1/contacto: el backend guarda el mensaje y responde 201
+      await api.post("/api/v1/contacto", {
+        nombre: form.nombre.trim(),
+        email: form.correo.trim(),
+        comentario: form.comentario.trim(),
+      });
+      setEnviado(true);
+      setForm({ nombre: "", correo: "", comentario: "" });
+    } catch (error) {
+      setEnviado(false);
+      setErrorGeneral(error.message);
+    } finally {
+      setCargando(false);
+    }
   };
 
   return (
@@ -31,6 +50,7 @@ function Contacto() {
         <Col md={8} lg={6}>
           <h1 className="mb-3">Contacto</h1>
           {enviado && <div className="alert alert-success" role="status">¡Gracias! Recibimos tu mensaje.</div>}
+          {errorGeneral && <div className="alert alert-danger" role="alert">{errorGeneral}</div>}
           <form onSubmit={enviar} noValidate>
             <div className="mb-3">
               <label htmlFor="nombre" className="form-label">Nombre</label>
@@ -47,7 +67,9 @@ function Contacto() {
               <textarea id="comentario" name="comentario" rows="4" className={`form-control ${errores.comentario ? "is-invalid" : ""}`} value={form.comentario} onChange={cambiar} />
               {errores.comentario && <div className="invalid-feedback">{errores.comentario}</div>}
             </div>
-            <button type="submit" className="btn btn-nutri">Enviar</button>
+            <button type="submit" className="btn btn-nutri" disabled={cargando}>
+              {cargando ? "Enviando..." : "Enviar"}
+            </button>
           </form>
         </Col>
       </Row>
