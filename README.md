@@ -3,7 +3,7 @@
 Tienda online de suplementos y accesorios deportivos (Desarrollo Fullstack II, DUOC UC).
 Aplicación **React + Vite** conectada por **API REST** a un backend **Spring Boot**.
 
-- Sitio publicado (versión del frontend): <https://nutrigear-tau.vercel.app/>
+- Sitio publicado (versión del frontend): <https://nutrigear-tau.vercel.app/> (Requiere el backend local encendido)
 - Backend (API REST): <https://github.com/thezuazaeye/nutrigear-backend>
 
 ## Tecnologías
