@@ -28,6 +28,9 @@ function Header() {
             <Nav.Link as={NavLink} to="/nosotros">Nosotros</Nav.Link>
             <Nav.Link as={NavLink} to="/blog">Blog</Nav.Link>
             <Nav.Link as={NavLink} to="/contacto">Contacto</Nav.Link>
+            {usuario?.rol === "cliente" && (
+              <Nav.Link as={NavLink} to="/mis-compras">Mis compras</Nav.Link>
+            )}
             {esStaff && (
               <Nav.Link as={NavLink} to="/admin" className="enlace-admin">Panel admin</Nav.Link>
             )}

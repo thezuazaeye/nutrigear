@@ -16,6 +16,9 @@ import AdminLayout from "./pages/admin/AdminLayout";
 import AdminHome from "./pages/admin/AdminHome";
 import AdminProductos from "./pages/admin/AdminProductos";
 import AdminUsuarios from "./pages/admin/AdminUsuarios";
+import AdminOrdenes from "./pages/admin/AdminOrdenes";
+import MisCompras from "./pages/MisCompras";
+import BoletaDetalle from "./pages/BoletaDetalle";
 
 function App() {
   return (
@@ -34,6 +37,24 @@ function App() {
           <Route path="/blog/:id" element={<BlogDetalle />} />
           <Route path="/contacto" element={<Contacto />} />
 
+          {/* Compras del cliente */}
+          <Route
+            path="/mis-compras"
+            element={
+              <RutaProtegida roles={["cliente"]}>
+                <MisCompras />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/mis-compras/:id"
+            element={
+              <RutaProtegida roles={["cliente"]}>
+                <BoletaDetalle volverA="/mis-compras" />
+              </RutaProtegida>
+            }
+          />
+
           {/* Rutas anidadas del panel: solo admin y vendedor */}
           <Route
             path="/admin"
@@ -45,6 +66,8 @@ function App() {
           >
             <Route index element={<AdminHome />} />
             <Route path="productos" element={<AdminProductos />} />
+            <Route path="ordenes" element={<AdminOrdenes />} />
+            <Route path="ordenes/:id" element={<BoletaDetalle volverA="/admin/ordenes" enPanel />} />
             <Route
               path="usuarios"
               element={
