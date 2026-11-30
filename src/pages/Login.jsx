@@ -11,21 +11,27 @@ function Login() {
   const [clave, setClave] = useState("");
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState("");
+  const [cargando, setCargando] = useState(false);
 
-  const enviar = (e) => {
+  // async: la función espera (await) la respuesta del backend antes de seguir
+  const enviar = async (e) => {
     e.preventDefault();
     const nuevos = { correo: validarCorreo(correo), clave: validarClave(clave) };
     setErrores(nuevos);
     setErrorGeneral("");
     if (nuevos.correo || nuevos.clave) return;
 
-    const sesion = iniciarSesion(correo, clave);
-    if (!sesion) {
-      setErrorGeneral("Correo o contraseña incorrectos.");
-      return;
+    setCargando(true);
+    try {
+      const sesion = await iniciarSesion(correo, clave);
+      // Redirección según rol: el personal va al panel, el cliente a la tienda.
+      navigate(sesion.rol === "cliente" ? "/" : "/admin");
+    } catch (error) {
+      // 401 = credenciales malas; estado 0 = backend apagado; otro = mensaje del servidor
+      setErrorGeneral(error.estado === 401 ? "Correo o contraseña incorrectos." : error.message);
+    } finally {
+      setCargando(false);
     }
-    // Redirección según rol: el personal va al panel, el cliente a la tienda.
-    navigate(sesion.rol === "cliente" ? "/" : "/admin");
   };
 
   const usarCuenta = (c, k) => {
@@ -50,7 +56,9 @@ function Login() {
               {errores.clave && <div className="invalid-feedback">{errores.clave}</div>}
             </div>
             {errorGeneral && <div className="alert alert-danger" role="alert">{errorGeneral}</div>}
-            <button type="submit" className="btn btn-nutri w-100">Ingresar</button>
+            <button type="submit" className="btn btn-nutri w-100" disabled={cargando}>
+              {cargando ? "Ingresando..." : "Ingresar"}
+            </button>
           </form>
           <p className="mt-3 mb-0">¿No tienes cuenta? <Link to="/registro">Regístrate</Link></p>
         </Col>
