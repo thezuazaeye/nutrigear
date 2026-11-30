@@ -1,21 +1,23 @@
 import { describe, it, expect } from "vitest";
-import { listarProductos, crearProducto, actualizarProducto, eliminarProducto, obtenerProducto } from "../data/productos";
+import { getImagen, formatearPrecio, IMAGENES, CATEGORIAS, ROLES } from "../data/productos";
 
-describe("CRUD de productos (archivo de datos)", () => {
-  // 14. LÓGICA: crear, leer, actualizar y eliminar
-  it("crea, actualiza y elimina un producto", () => {
-    expect(listarProductos()).toHaveLength(6);
+describe("Utilidades de presentación (src/data/productos.js)", () => {
+  it("formatea los precios en pesos chilenos con separador de miles", () => {
+    expect(formatearPrecio(29990)).toBe("$29.990");
+    expect(formatearPrecio("6990")).toBe("$6.990");
+  });
 
-    const nuevo = crearProducto({ nombre: "Barra proteica", precio: "1990", categoria: "Proteínas", stock: "10" });
-    expect(nuevo.id).toBe(7);
-    expect(nuevo.precio).toBe(1990); // se convierte a número
-    expect(listarProductos()).toHaveLength(7);
+  it("devuelve la imagen de la clave indicada", () => {
+    expect(getImagen("creatina")).toBe(IMAGENES.creatina);
+  });
 
-    actualizarProducto(7, { precio: 2500 });
-    expect(obtenerProducto(7).precio).toBe(2500);
+  it("usa la imagen de la proteína si la clave no existe", () => {
+    expect(getImagen("clave-inexistente")).toBe(IMAGENES.whey);
+    expect(getImagen(undefined)).toBe(IMAGENES.whey);
+  });
 
-    eliminarProducto(7);
-    expect(obtenerProducto(7)).toBeNull();
-    expect(listarProductos()).toHaveLength(6);
+  it("define las 6 categorías y los 3 roles del sistema", () => {
+    expect(CATEGORIAS).toHaveLength(6);
+    expect(ROLES).toEqual(["admin", "vendedor", "cliente"]);
   });
 });
